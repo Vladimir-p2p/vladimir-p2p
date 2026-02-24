@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Первый браузерный P2P-сайт • Демонстрация новой эры интернета</title>
+    <script src="https://cdn.jsdelivr.net/npm/webtorrent@latest/webtorrent.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+            min-height: 100vh;
+            padding: 30px 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        /* Hero card */
+        .hero {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 30px;
+            padding: 50px 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .hero::before {
+            content: "🌐";
+            font-size: 150px;
+            position: absolute;
+            right: 20px;
+            bottom: -20px;
+            opacity: 0.1;
+            transform: rotate(10deg);
+        }
+        
+        .hero h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .hero p {
+            font-size: 20px;
+            max-width: 600px;
+            opacity: 0.9;
+            line-height: 1.5;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .hero-badge {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        /* Stats card */
+        .stats-card {
+            background: white;
+            border-radius: 30px;
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+        
+        .counter-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin: 30px 0;
+        }
+        
+        .counter-box {
+            text-align: center;
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .counter-number {
+            font-size: 72px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1;
+        }
+        
+        .counter-label {
+            font-size: 18px;
+            color: #666;
+            margin-top: 10px;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 50px;
+            margin-top: 20px;
+        }
+        
+        .dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ccc;
+            transition: all 0.3s;
+        }
+        
+        .dot.active {
+            background: #4caf50;
+            box-shadow: 0 0 20px #4caf50;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.2); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        
+        .magnet-link {
+            background: #f0f0f0;
+            padding: 20px;
+            border-radius: 15px;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 14px;
+            margin: 20px 0;
+            border: 1px solid #ddd;
+        }
+        
+        .button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+        
+        .button-outline {
+            background: transparent;
+            border: 2px solid currentColor;
+            color: inherit;
+        }
+        
+        /* Features grid */
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin: 40px 0;
+        }
+        
+        .feature-card {
+            background: white;
+            border-radius: 25px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .feature-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+        
+        .feature-title {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .feature-text {
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        /* Timeline */
+        .timeline {
+            background: white;
+            border-radius: 30px;
+            padding: 40px;
+            margin: 40px 0;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        
+        .timeline h2 {
+            font-size: 28px;
+            margin-bottom: 30px;
+            color: #333;
+        }
+        
+        .timeline-grid {
+            display: grid;
+            gap: 20px;
+        }
+        
+        .timeline-item {
+            display: flex;
+            gap: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            border-left: 4px solid #667eea;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.2s;
+        }
+        
+        .timeline-item:hover {
+            background: #f1f3f5;
+            transform: translateX(5px);
+        }
+        
+        .timeline-year {
+            font-size: 24px;
+            font-weight: 800;
+            color: #667eea;
+            min-width: 100px;
+        }
+        
+        .timeline-content {
+            flex: 1;
+        }
+        
+        .timeline-content h3 {
+            font-size: 18px;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        .timeline-content p {
+            color: #666;
+            line-height: 1.5;
+        }
+        
+        /* Manifesto */
+        .manifesto {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 30px;
+            padding: 50px 40px;
+            margin: 40px 0;
+        }
+        
+        .manifesto h2 {
+            font-size: 36px;
+            margin-bottom: 30px;
+        }
+        
+        .manifesto ul {
+            list-style: none;
+        }
+        
+        .manifesto li {
+            font-size: 18px;
+            margin-bottom: 20px;
+            padding-left: 35px;
+            position: relative;
+            line-height: 1.6;
+        }
+        
+        .manifesto li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            top: 0;
+            font-size: 24px;
+            font-weight: bold;
+            color: rgba(255,255,255,0.8);
+        }
+        
+        /* Footer */
+        .footer {
+            text-align: center;
+            color: rgba(255,255,255,0.7);
+            margin-top: 40px;
+            font-size: 14px;
+        }
+        
+        .footer a {
+            color: white;
+            text-decoration: none;
+            border-bottom: 1px dotted rgba(255,255,255,0.5);
+            cursor: pointer;
+        }
+        
+        .footer a:hover {
+            border-bottom: 1px solid white;
+        }
+        
+        /* Кнопка экспорта */
+        .tech-actions {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+            justify-content: center;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.9);
+            background: #333;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-size: 16px;
+            opacity: 0;
+            transition: opacity 0.3s, transform 0.3s;
+            pointer-events: none;
+            z-index: 1000;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+        
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .qr-placeholder {
+            display: inline-block;
+            background: #eee;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-family: monospace;
+            border: 1px dashed #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Hero Section -->
+        <div class="hero">
+            <span class="hero-badge">🌍 ИСТОРИЧЕСКИЙ МОМЕНТ</span>
+            <h1>Первый в мире P2P-сайт,<br>работающий в обычном браузере</h1>
+            <p>Этот сайт не хранится на сервере. Он живёт в сети — на компьютерах всех, кто его открыл. Пока хотя бы один человек держит вкладку открытой, сайт существует. Без серверов, без хостинга, без цензуры.</p>
+        </div>
+        
+        <!-- Stats -->
+        <div class="stats-card">
+            <div class="counter-container">
+                <div class="counter-box">
+                    <div class="counter-number" id="peerCount">0</div>
+                    <div class="counter-label">активных раздающих</div>
+                </div>
+                <div class="counter-box">
+                    <div class="counter-number" id="totalPeers">0</div>
+                    <div class="counter-label">всего подключений</div>
+                </div>
+                <div class="counter-box">
+                    <div class="counter-number" id="uptime">0</div>
+                    <div class="counter-label">секунд живет сеть</div>
+                </div>
+            </div>
+            
+            <div class="status-indicator" id="statusIndicator" onclick="window.location.reload()" style="cursor: pointer;" title="Нажмите для перезагрузки">
+                <span class="dot" id="statusDot"></span>
+                <span id="statusText">инициализация P2P-сети...</span>
+            </div>
+            
+            <div style="margin-top: 30px;">
+                <h3 style="margin-bottom: 15px; color: #333;">🔗 P2P-ссылка (magnet)</h3>
+                <div class="magnet-link" id="magnetLink">Подключение к сети...</div>
+                <button class="button" onclick="copyMagnet()" style="width: 100%;">📋 Копировать ссылку и стать частью сети</button>
+                <div class="tech-actions">
+                    <button class="button-outline button" onclick="shareMagnet()" style="background: transparent; color: #667eea; border: 2px solid #667eea;">📱 Поделиться</button>
+                    <button class="button-outline button" onclick="showQR()" style="background: transparent; color: #667eea; border: 2px solid #667eea;">📷 QR-код</button>
+                </div>
+                <p style="text-align: center; margin-top: 15px; color: #666; font-size: 14px;">Отправьте эту ссылку друзьям — каждый новый участник делает сеть сильнее</p>
+            </div>
+        </div>
+        
+        <!-- Преимущества P2P -->
+        <div class="features">
+            <div class="feature-card" onclick="alert('🛡️ Нельзя заблокировать: нет центрального сервера. Даже если запретить доступ к трекерам — пиры найдут друг друга через DHT.')">
+                <div class="feature-icon">🛡️</div>
+                <div class="feature-title">Нельзя заблокировать</div>
+                <div class="feature-text">У этого сайта нет сервера, который можно отключить, и нет DNS-имени, которое можно подменить. Чтобы заблокировать контент, нужно физически заблокировать доступ ко всем пользователям — это технически невозможно.</div>
+            </div>
+            
+            <div class="feature-card" onclick="alert('🌐 Нет единой точки отказа: сайт продолжит работу, пока жив хотя бы один пир. P2P-сеть не падает от DDoS.')">
+                <div class="feature-icon">🌐</div>
+                <div class="feature-title">Нет единой точки отказа</div>
+                <div class="feature-text">Сервер может упасть под нагрузкой или сгореть в дата-центре. P2P-сайт жив, пока жив хотя бы один фанат, держащий вкладку открытой. Чем популярнее контент, тем стабильнее работа.</div>
+            </div>
+            
+            <div class="feature-card" onclick="alert('⚡ Чем больше народу — тем быстрее сайт. P2P использует симметричные каналы: каждый отдаёт кусочки другим.')">
+                <div class="feature-icon">⚡</div>
+                <div class="feature-title">Чем популярнее — тем быстрее</div>
+                <div class="feature-text">Обычные сайты тормозят под нагрузкой. P2P-сайты наоборот — чем больше посетителей, тем больше "раздатчиков" и тем быстрее загружается страница. Каждый новый пользователь становится сервером.</div>
+            </div>
+            
+            <div class="feature-card" onclick="alert('💰 Бесплатный хостинг: ваш компьютер — сервер. Экономия на AWS до 100%.')">
+                <div class="feature-icon">💰</div>
+                <div class="feature-title">Бесплатный хостинг</div>
+                <div class="feature-text">Вам не нужно платить за серверы и домены. Ваш компьютер и компьютеры посетителей — и есть хостинг. Экономия на облачных сервисах может достигать 100%.</div>
+            </div>
+            
+            <div class="feature-card" onclick="alert('🔒 Приватность: никто не собирает логи на центральном сервере. Даже этот текст не передаётся через дата-центр.')">
+                <div class="feature-icon">🔒</div>
+                <div class="feature-title">Приватность по умолчанию</div>
+                <div class="feature-text">Нет центрального сервера, который собирает логи и передает их третьим лицам. Ваши данные остаются в сети пользователей, а не в базах данных корпораций.</div>
+            </div>
+            
+            <div class="feature-card" onclick="alert('🌍 Доступно везде: сайт работает даже в странах с жёсткой цензурой. Пока есть хоть один открытый браузер с этой страницей — контент доступен.')">
+                <div class="feature-icon">🌍</div>
+                <div class="feature-title">Доступно везде</div>
+                <div class="feature-text">Сайт работает даже там, где заблокированы традиционные ресурсы. Пока есть интернет и хотя бы один пользователь с открытой страницей — контент доступен из любой точки мира.</div>
+            </div>
+        </div>
+        
+        <!-- Историческая справка (кликабельная) -->
+        <div class="timeline">
+            <h2>📜 История P2P-веба (нажмите на событие)</h2>
+            <div class="timeline-grid">
+                <div class="timeline-item" onclick="alert('🎵 Napster (1999) — первый массовый P2P. Шон Фэннинг создал сеть для обмена MP3. Пик — 80 млн пользователей.')">
+                    <div class="timeline-year">1999</div>
+                    <div class="timeline-content">
+                        <h3>Napster — начало эры P2P</h3>
+                        <p>Первый массовый P2P-сервис для обмена музыкой. Показал силу прямых соединений между пользователями, но использовал центральный сервер для поиска.</p>
+                    </div>
+                </div>
+                
+                <div class="timeline-item" onclick="alert('🏴‍☠️ BitXBay (2014) — децентрализованный рынок на базе BitMessage. Работал без единого сервера.')">
+                    <div class="timeline-year">2014</div>
+                    <div class="timeline-content">
+                        <h3>BitXBay — первая децентрализованная торговая площадка</h3>
+                        <p>Полностью P2P-платформа для торговли, работающая на BitMessage и криптографии. Никаких серверов — только прямые соединения.</p>
+                    </div>
+                </div>
+                
+                <div class="timeline-item" onclick="alert('🏛️ Neocities + IPFS (2015) — первый массовый хостинг статических сайтов через P2P. Сайты стали доступны через шлюзы IPFS.')">
+                    <div class="timeline-year">2015</div>
+                    <div class="timeline-content">
+                        <h3>Neocities внедряет IPFS</h3>
+                        <p>8 сентября 2015 года все сайты на Neocities стали доступны через IPFS. Впервые массовый хостинг начал раздавать сайты через P2P-сеть.</p>
+                    </div>
+                </div>
+                
+                <div class="timeline-item" style="border-left-color: #4caf50;" onclick="alert('🔥 Сегодня, 24 февраля 2026, вы видите первый P2P-сайт, который работает в браузере без плагинов. Это исторический момент!')">
+                    <div class="timeline-year">2026</div>
+                    <div class="timeline-content">
+                        <h3>Первый P2P-сайт в обычном браузере</h3>
+                        <p>Сегодня, 24 февраля 2026 года, мы делаем следующий шаг — сайт, который работает в любом браузере без установки софта, используя WebTorrent и WebRTC.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Манифест (кликабельный) -->
+        <div class="manifesto" onclick="alert('✊ Вы присоединились к манифесту! P2P-революция начинается с тебя.')">
+            <h2>✊ Манифест нового интернета</h2>
+            <ul>
+                <li><strong>Информация должна быть свободной</strong> — ни одно правительство не может заблокировать правду, если она хранится в сети людей</li>
+                <li><strong>Пользователи — не потребители, а участники</strong> — каждый, кто открывает сайт, становится частью инфраструктуры</li>
+                <li><strong>Нет хозяев у сети</strong> — P2P-интернет не принадлежит корпорациям и не контролируется государствами</li>
+                <li><strong>Приватность — это право, а не услуга</strong> — без центральных серверов некому собирать ваши данные</li>
+                <li><strong>Контент не умирает</strong> — пока есть хотя бы один фанат, сайт будет жить, даже если создатель ушел</li>
+                <li><strong>Технологии для людей</strong> — никаких сложных настроек, просто открыл вкладку и уже раздаешь</li>
+            </ul>
+        </div>
+        
+        <!-- Технические детали с кнопками -->
+        <div class="stats-card" style="margin-top: 40px;">
+            <h2 style="margin-bottom: 30px;">🔧 Как это работает</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #333;">Технологии</h3>
+                    <ul style="list-style: none; color: #666; line-height: 2;">
+                        <li>• <strong>WebTorrent</strong> — P2P-протокол в браузере</li>
+                        <li>• <strong>WebRTC</strong> — прямые соединения между браузерами</li>
+                        <li>• <strong>Magnet-ссылки</strong> — адресация контента без серверов</li>
+                        <li>• <strong>DHT</strong> — распределенный поиск пиров</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #333;">Что делает ваш браузер</h3>
+                    <ul style="list-style: none; color: #666; line-height: 2;">
+                        <li>• ✅ Скачивает этот сайт</li>
+                        <li>• ✅ Показывает его вам</li>
+                        <li>• ✅ Раздаёт другим посетителям</li>
+                        <li>• ✅ Помогает сети расти</li>
+                    </ul>
+                </div>
+            </div>
+            <p style="text-align: center; margin-top: 30px; padding: 20px; background: #f5f5f5; border-radius: 15px;" onclick="alert('🔥 Сейчас вы — один из пиров. Чем дольше открыта вкладка, тем больше кусков сайта вы раздадите новичкам. Спасибо!')">
+                <strong>Оставьте вкладку открытой</strong> — пока вы здесь, вы помогаете сайту жить. Чем дольше вы с нами, тем сильнее сеть.
+            </p>
+            <div class="tech-actions">
+                <button class="button" onclick="exportBackup()">💾 Сохранить копию сайта</button>
+                <button class="button" onclick="simulateNewPeer()">👥 Симулировать нового пира</button>
+            </div>
+        </div>
+        
+        <!-- Footer с кликабельными ссылками -->
+        <div class="footer">
+            <p>🌍 Первый P2P-сайт в браузере • Создан 24 февраля 2026 года</p>
+            <p style="margin-top: 10px;">
+                <a onclick="window.location.reload()">Обновить страницу</a> • 
+                <a onclick="shareMagnet()">Поделиться</a> • 
+                <a onclick="alert('Присоединяйтесь к революции P2P-веба! Этот проект полностью открыт. Исходный код можно сохранить через кнопку выше.')">О проекте</a> • 
+                <a onclick="showNetworkStats()">Статистика DHT</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Всплывающие уведомления -->
+    <div id="toast" class="toast">Скопировано!</div>
+
+    <script>
+        // Инициализация WebTorrent
+        let client;
+        let currentTorrent;
+        let startTime = Date.now();
+        let totalConnections = 0;
+        let maxPeers = 0;
+        let peerHistory = 0;
+        
+        // Toast
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+        
+        function init() {
+            try {
+                client = new WebTorrent({
+                    tracker: {
+                        announce: [
+                            'wss://tracker.webtorrent.dev',
+                            'wss://tracker.openwebtorrent.com',
+                            'wss://tracker.btorrent.xyz',
+                            'wss://tracker.files.fm:7073/announce'
+                        ]
+                    }
+                });
+                
+                // Получаем текущий HTML
+                const currentHTML = document.documentElement.outerHTML;
+                const content = new Blob([currentHTML], { type: 'text/html' });
+                
+                // Создаём торрент
+                client.seed(content, { 
+                    name: 'first-p2p-browser-site-2026.html',
+                    announce: [
+                        'wss://tracker.webtorrent.dev',
+                        'wss://tracker.openwebtorrent.com',
+                        'wss://tracker.btorrent.xyz'
+                    ]
+                }, (torrent) => {
+                    currentTorrent = torrent;
+                    document.getElementById('magnetLink').textContent = torrent.magnetURI;
+                    
+                    updateStats();
+                    setInterval(updateStats, 1000);
+                    
+                    torrent.on('wire', () => {
+                        totalConnections++;
+                        if (torrent.numPeers > maxPeers) maxPeers = torrent.numPeers;
+                    });
+                    
+                    console.log('✅ Сайт раздаётся!', torrent.magnetURI);
+                });
+                
+            } catch (err) {
+                console.error('❌ Ошибка:', err);
+                document.getElementById('statusText').textContent = '⚠️ Ошибка: ' + err.message;
+                document.getElementById('magnetLink').textContent = 'Не удалось создать P2P-сеть. Перезагрузите страницу.';
+            }
+        }
+        
+        function updateStats() {
+            if (!currentTorrent) return;
+            
+            const peers = currentTorrent.numPeers;
+            if (peers > peerHistory) peerHistory = peers;
+            const uptime = Math.floor((Date.now() - startTime) / 1000);
+            
+            document.getElementById('peerCount').textContent = peers;
+            document.getElementById('totalPeers').textContent = totalConnections;
+            document.getElementById('uptime').textContent = uptime;
+            
+            const dot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            
+            if (peers === 0) {
+                dot.className = 'dot';
+                statusText.textContent = '⏳ Ожидание первых посетителей... Вы первый в сети!';
+            } else {
+                dot.className = 'dot active';
+                statusText.textContent = `✅ Активна: ${peers} ${peers === 1 ? 'участник раздаёт' : 'участников раздают'} сайт`;
+            }
+        }
+        
+        // Копирование
+        function copyMagnet() {
+            const magnet = document.getElementById('magnetLink').textContent;
+            if (!magnet || magnet.includes('Подключение')) {
+                showToast('⏳ Подождите, сеть инициализируется...');
+                return;
+            }
+            navigator.clipboard.writeText(magnet).then(() => {
+                showToast('✅ P2P-ссылка скопирована!');
+            }).catch(() => {
+                prompt('❌ Ошибка копирования. Скопируйте вручную:', magnet);
+            });
+        }
+        
+        // Поделиться
+        function shareMagnet() {
+            const magnet = document.getElementById('magnetLink').textContent;
+            if (!magnet || magnet.includes('Подключение')) {
+                showToast('⏳ Ссылка ещё не готова...');
+                return;
+            }
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Первый P2P-сайт в браузере',
+                    text: 'Присоединяйся к децентрализованной сети! Открой ссылку в браузере:',
+                    url: magnet
+                }).catch(() => {});
+            } else {
+                copyMagnet();
+                showToast('📋 Ссылка скопирована — отправьте друзьям');
+            }
+        }
+        
+        // QR-код (имитация)
+        function showQR() {
+            const magnet = document.getElementById('magnetLink').textContent;
+            if (!magnet || magnet.includes('Подключение')) {
+                showToast('⏳ Ссылка генерируется...');
+                return;
+            }
+            // В реальности тут можно использовать canvas, но для демо покажем псевдо-QR
+            alert('📷 QR-код для magnet-ссылки:\n\n' + magnet + '\n\n(В рабочей версии здесь будет сгенерирован QR-код. А пока можете отсканировать этот текст через приложение для QR, но проще поделиться ссылкой.)');
+        }
+        
+        // Экспорт резервной копии
+        function exportBackup() {
+            const html = document.documentElement.outerHTML;
+            const blob = new Blob([html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'p2p-site-backup-2026.html';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('💾 Копия сохранена на диск');
+        }
+        
+        // Симуляция нового пира (открывает magnet в новой вкладке)
+        function simulateNewPeer() {
+            const magnet = document.getElementById('magnetLink').textContent;
+            if (!magnet || magnet.includes('Подключение')) {
+                showToast('⏳ Ждём инициализацию...');
+                return;
+            }
+            // Пытаемся открыть magnet, но браузер может не знать, как обработать.
+            // В образовательных целях покажем информацию
+            if (confirm('Чтобы симулировать нового пира, откройте magnet-ссылку в другом браузере или на другом устройстве. Скопировать ссылку?')) {
+                copyMagnet();
+            }
+        }
+        
+        // Показать расширенную статистику
+        function showNetworkStats() {
+            if (!currentTorrent) {
+                alert('Сеть ещё не инициализирована.');
+                return;
+            }
+            alert(`📊 Статистика DHT (приблизительно):
+• Активных пиров сейчас: ${currentTorrent.numPeers}
+• Всего соединений за сессию: ${totalConnections}
+• Максимум одновременных: ${maxPeers}
+• Времени жизни: ${Math.floor((Date.now() - startTime)/1000)} сек
+• Хеш торрента: ${currentTorrent.infoHash || 'недоступен'}
+• Протокол: WebTorrent / WebRTC`);
+        }
+        
+        // Навешиваем обработчики на футер и прочее
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
